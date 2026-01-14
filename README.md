@@ -1,4 +1,4 @@
-# Binance Futures Trading Bot 🚀
+# Binance Futures Trading Bot
 
 A powerful, automated trading bot for Binance Futures (Testnet) featuring a modern React dashboard and advanced algorithmic trading strategies.
 
@@ -37,7 +37,7 @@ A powerful, automated trading bot for Binance Futures (Testnet) featuring a mode
 
 ---
 
-## 🚀 How to Run
+## How to Run
 
 ### Option 1: Docker (Recommended for Simplicity)
 *Requires Docker Desktop installed.*
