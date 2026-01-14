@@ -1,0 +1,7 @@
+python-binance
+fastapi
+uvicorn
+pydantic
+python-dotenv
+pandas
+requests
