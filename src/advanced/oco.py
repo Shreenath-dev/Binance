@@ -11,17 +11,6 @@ if __name__ == "__main__" and __package__ is None:
 from src.utils import get_binance_client, logger
 
 def place_oco_orders(symbol, side, quantity, tp_price, sl_price):
-    """
-    Places OCO-like orders (Take Profit and Stop Loss) for Binance Futures.
-    Note: These are placed as reducer orders (ReduceOnly=True).
-    
-    Args:
-        symbol (str): Trading pair
-        side (str): 'BUY' or 'SELL' (Side of the ENTRY, so TP/SL will be opposite)
-        quantity (float): Quantity
-        tp_price (float): Take Profit Price
-        sl_price (float): Stop Loss Price
-    """
     try:
         client = get_binance_client()
         entry_side = SIDE_BUY if side.upper() == 'BUY' else SIDE_SELL
@@ -29,40 +18,28 @@ def place_oco_orders(symbol, side, quantity, tp_price, sl_price):
         
         logger.info(f"Placing OCO (TP/SL) for {symbol}. Entry was {side}. Exit will be {exit_side}.")
         
-        # Batch orders
+        ticker = client.futures_symbol_ticker(symbol=symbol)
+        current_price = float(ticker['price'])
+        print(f"Current Price for validation: {current_price}")
+
+        if side.upper() == 'BUY':
+            if tp_price <= current_price:
+                raise ValueError(f"Invalid TP: For BUY, Take Profit ({tp_price}) must be > Current Price ({current_price})")
+            if sl_price >= current_price:
+                raise ValueError(f"Invalid SL: For BUY, Stop Loss ({sl_price}) must be < Current Price ({current_price})")
+        elif side.upper() == 'SELL':
+            if tp_price >= current_price:
+                raise ValueError(f"Invalid TP: For SELL, Take Profit ({tp_price}) must be < Current Price ({current_price})")
+            if sl_price <= current_price:
+                raise ValueError(f"Invalid SL: For SELL, Stop Loss ({sl_price}) must be > Current Price ({current_price})")
+
+        
         batch_orders = [
             {
                 'symbol': symbol,
                 'side': exit_side,
-                'type': ORDER_TYPE_TAKE_PROFIT_MARKET,
+                'type': 'TAKE_PROFIT_MARKET', 
                 'stopPrice': str(tp_price),
-                'closePosition': 'true' # Closes entire position. Or use Quantity + reduceOnly='true'
-            },
-            {
-                'symbol': symbol,
-                'side': exit_side,
-                'type': ORDER_TYPE_STOP_MARKET,
-                'stopPrice': str(sl_price),
-                'closePosition': 'true'
-            }
-        ]
-        
-        # Note: 'closePosition' is a simple way to exit. If specific quantity is needed:
-        # 'quantity': str(quantity), 'reduceOnly': 'true'
-        # I will use specific quantity to be precise as per the function signature, 
-        # allowing for partial OCOs.
-        
-        batch_orders = [
-            {
-                'symbol': symbol,
-                'side': exit_side,
-                'type': ORDER_TYPE_TAKE_PROFIT, # Limit order for TP, or TAKE_PROFIT_MARKET. 
-                                                # Let's use TAKE_PROFIT (Limit) for better fees/control usually, 
-                                                # but prompt implies 'TP/SL simultaneously'.
-                                                # Standard is usually STOP_MARKET and TAKE_PROFIT_MARKET for guaranteed fills in bots.
-                                                # But let's use standard TAKE_PROFIT (Limit trigger) and STOP (Limit trigger) or Market.
-                'price': str(tp_price),
-                'stopPrice': str(tp_price), # For TAKE_PROFIT type, price and stopPrice are often same or spread.
                 'quantity': str(quantity),
                 'reduceOnly': 'true',
                 'timeInForce': TIME_IN_FORCE_GTC
@@ -70,8 +47,7 @@ def place_oco_orders(symbol, side, quantity, tp_price, sl_price):
             {
                 'symbol': symbol,
                 'side': exit_side,
-                'type': ORDER_TYPE_STOP, # Stop Limit
-                'price': str(sl_price),
+                'type': 'STOP_MARKET',
                 'stopPrice': str(sl_price),
                 'quantity': str(quantity),
                 'reduceOnly': 'true',
@@ -79,16 +55,23 @@ def place_oco_orders(symbol, side, quantity, tp_price, sl_price):
             }
         ]
         
-        # Using futures_place_batch_order
         response = client.futures_place_batch_order(batchOrders=batch_orders)
         
-        logger.info(f"OCO Orders Placed: {len(response)} orders sent.")
+        success_count = sum(1 for r in response if 'orderId' in r)
+        logger.info(f"OCO Batch processed. {success_count}/{len(response)} orders placed successfully.")
+        
         for r in response:
             if 'orderId' in r:
                 print(f"Order Placed: {r['type']} ID: {r['orderId']}")
             else:
-                print(f"Error placing order: {r}")
+                error_msg = r.get('msg', 'Unknown Error')
+                error_code = r.get('code', 0)
+                print(f"Error placing order: {error_msg} (Code: {error_code})")
                 logger.error(f"Error in batch: {r}")
+                
+                if error_code == -2021:
+                    logger.warning("HINT: 'Order would immediately trigger' usually means your Trigger Price is on the wrong side of the Current Price for this order type.")
+                    
         return response
 
     except BinanceAPIException as e:

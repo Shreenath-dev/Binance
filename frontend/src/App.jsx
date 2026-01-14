@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 
-const API_URL = 'http://localhost:8000';
+const API_URL = 'http://localhost:8000'; 
 
 function App() {
   const [activeTab, setActiveTab] = useState('market');
@@ -8,10 +8,10 @@ function App() {
   const [account, setAccount] = useState({ assets: [], positions: [] });
   const [loading, setLoading] = useState(false);
 
-  // Form States
+
   const [symbol, setSymbol] = useState('BTCUSDT');
   const [side, setSide] = useState('BUY');
-  const [quantity, setQuantity] = useState(0.001);
+  const [quantity, setQuantity] = useState(0.002);
   const [price, setPrice] = useState(50000);
   const [stopPrice, setStopPrice] = useState(49000);
   const [chunks, setChunks] = useState(5);
@@ -21,7 +21,7 @@ function App() {
     fetchLogs();
     fetchAccount();
     const intervalId = window.setInterval(() => {
-        fetchLogs();
+      fetchLogs();
     }, 2000);
     return () => clearInterval(intervalId);
   }, []);
@@ -63,17 +63,17 @@ function App() {
         break;
       case 'oco':
         endpoint = '/order/oco';
-        body = { 
-          symbol, side, 
-          quantity: parseFloat(quantity), 
-          tp_price: parseFloat(price), 
-          sl_price: parseFloat(stopPrice) 
+        body = {
+          symbol, side,
+          quantity: parseFloat(quantity),
+          tp_price: parseFloat(price),
+          sl_price: parseFloat(stopPrice)
         };
         break;
       case 'twap':
         endpoint = '/order/twap';
-        body = { 
-          symbol, side, 
+        body = {
+          symbol, side,
           total_quantity: parseFloat(quantity),
           chunks: parseInt(chunks),
           interval: parseInt(interval)
@@ -102,8 +102,8 @@ function App() {
   return (
     <div className="container">
       <header className="header">
-        <h1>Binance Futures Bot 🚀</h1>
-        <p style={{color: 'var(--text-secondary)'}}>Advanced Algorithmic Trading Interface</p>
+        <h1>Binance Futures Bot</h1>
+        <p style={{ color: 'var(--text-secondary)' }}>Advanced Algorithmic Trading Interface</p>
       </header>
 
       <div className="grid">
@@ -181,10 +181,10 @@ function App() {
         <div className="side-panel">
           <div className="card">
             <h3>Account Info</h3>
-            <div style={{marginBottom: '1rem'}}>
-               <button onClick={fetchAccount} style={{background: 'transparent', color: 'var(--accent)', border: '1px solid var(--accent)', padding: '5px', borderRadius: '4px', cursor: 'pointer'}}>Refresh</button>
+            <div style={{ marginBottom: '1rem' }}>
+              <button onClick={fetchAccount} style={{ background: 'transparent', color: 'var(--accent)', border: '1px solid var(--accent)', padding: '5px', borderRadius: '4px', cursor: 'pointer' }}>Refresh</button>
             </div>
-            {account.assets.length === 0 ? <p style={{color: 'var(--text-secondary)'}}>No active assets or keys not set.</p> : (
+            {(!account.assets || account.assets.length === 0) ? <p style={{ color: 'var(--text-secondary)' }}>No active assets or keys not set.</p> : (
               account.assets.map((asset, i) => (
                 <div key={i} className="balance-item">
                   <span>{asset.asset}</span>
@@ -196,24 +196,24 @@ function App() {
 
           <div className="card">
             <h3>Open Positions</h3>
-             {(!account.positions || account.positions.filter(p => parseFloat(p.positionAmt) !== 0).length === 0) ? 
-               <p style={{color: 'var(--text-secondary)'}}>No open positions.</p> : 
-               (
-                 account.positions.filter(p => parseFloat(p.positionAmt) !== 0).map((p, i) => (
-                    <div key={i} className="balance-item" style={{flexDirection: 'column', alignItems: 'flex-start'}}>
-                      <div style={{display:'flex', justifyContent:'space-between', width:'100%'}}>
-                        <strong>{p.symbol}</strong>
-                        <span className={parseFloat(p.unrealizedProfit) >= 0 ? 'text-success' : 'text-danger'}>
-                           PNL: {parseFloat(p.unrealizedProfit).toFixed(2)}
-                        </span>
-                      </div>
-                      <span style={{fontSize: '0.8rem', color: 'var(--text-secondary)'}}>
-                        Amt: {p.positionAmt} | Entry: {parseFloat(p.entryPrice).toFixed(2)}
+            {(!account.positions || account.positions.filter(p => parseFloat(p.positionAmt) !== 0).length === 0) ?
+              <p style={{ color: 'var(--text-secondary)' }}>No open positions.</p> :
+              (
+                account.positions.filter(p => parseFloat(p.positionAmt) !== 0).map((p, i) => (
+                  <div key={i} className="balance-item" style={{ flexDirection: 'column', alignItems: 'flex-start' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%' }}>
+                      <strong>{p.symbol}</strong>
+                      <span className={parseFloat(p.unrealizedProfit) >= 0 ? 'text-success' : 'text-danger'}>
+                        PNL: {parseFloat(p.unrealizedProfit).toFixed(2)}
                       </span>
                     </div>
-                 ))
-               )
-             }
+                    <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+                      Amt: {p.positionAmt} | Entry: {parseFloat(p.entryPrice).toFixed(2)}
+                    </span>
+                  </div>
+                ))
+              )
+            }
           </div>
         </div>
       </div>

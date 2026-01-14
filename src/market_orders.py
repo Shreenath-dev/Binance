@@ -2,7 +2,6 @@ import sys
 import argparse
 from binance.enums import *
 from binance.exceptions import BinanceAPIException
-# Adjust path to allow import from utils if running as script
 if __name__ == "__main__" and __package__ is None:
     import sys
     import os
@@ -11,14 +10,6 @@ if __name__ == "__main__" and __package__ is None:
 from src.utils import get_binance_client, logger
 
 def place_market_order(symbol, side, quantity):
-    """
-    Places a market order on Binance Futures Testnet.
-    
-    Args:
-        symbol (str): Trading pair, e.g., 'BTCUSDT'
-        side (str): 'BUY' or 'SELL'
-        quantity (float): Amount to trade
-    """
     try:
         client = get_binance_client()
         side_enum = SIDE_BUY if side.upper() == 'BUY' else SIDE_SELL

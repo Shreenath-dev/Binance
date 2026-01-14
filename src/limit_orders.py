@@ -11,15 +11,7 @@ if __name__ == "__main__" and __package__ is None:
 from src.utils import get_binance_client, logger
 
 def place_limit_order(symbol, side, quantity, price):
-    """
-    Places a limit order on Binance Futures Testnet.
-    
-    Args:
-        symbol (str): Trading pair, e.g., 'BTCUSDT'
-        side (str): 'BUY' or 'SELL'
-        quantity (float): Amount to trade
-        price (float): Limit price
-    """
+  
     try:
         client = get_binance_client()
         side_enum = SIDE_BUY if side.upper() == 'BUY' else SIDE_SELL

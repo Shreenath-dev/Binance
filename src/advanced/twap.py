@@ -32,7 +32,6 @@ def execute_twap(symbol, side, total_quantity, chunks, interval_seconds):
         for i in range(chunks):
             logger.info(f"TWAP Chunk {i+1}/{chunks}")
             
-            # Place Market Order for chunk
             order = client.futures_create_order(
                 symbol=symbol,
                 side=side_enum,

@@ -4,22 +4,28 @@ from binance.client import Client
 from binance.enums import *
 from dotenv import load_dotenv
 
-# Load environment variables
-load_dotenv()
+current_dir = os.path.dirname(os.path.abspath(__file__))
+project_root = os.path.dirname(current_dir)
+load_dotenv(os.path.join(project_root, '.env'))
 
-# Logger Configuration
-def setup_logger(name='binance_bot', log_file='src/bot.log'):
+
+def setup_logger(name='binance_bot', log_filename='bot.log'):
+    current_dir = os.path.dirname(os.path.abspath(__file__))
+    project_root = os.path.dirname(current_dir)
+    log_file_path = os.path.join(project_root, log_filename)
+
     logger = logging.getLogger(name)
     if not logger.handlers:
         logger.setLevel(logging.INFO)
         formatter = logging.Formatter('%(asctime)s - %(name)s - %(levelname)s - %(message)s')
         
-        # File Handler
-        fh = logging.FileHandler(log_file)
-        fh.setFormatter(formatter)
-        logger.addHandler(fh)
+        try:
+            fh = logging.FileHandler(log_file_path)
+            fh.setFormatter(formatter)
+            logger.addHandler(fh)
+        except Exception as e:
+            print(f"Failed to set up file logging at {log_file_path}: {e}")
         
-        # Console Handler
         ch = logging.StreamHandler()
         ch.setFormatter(formatter)
         logger.addHandler(ch)
@@ -33,8 +39,6 @@ def get_binance_client(testnet=True):
     
     if not api_key or not api_secret:
         logger.error("API credentials not found. Please set BINANCE_API_KEY and BINANCE_API_SECRET.")
-        # For testing purposes without keys, we might want to return None or raise
-        # But failing gracefully is better for the CLI prompt.
         raise ValueError("Environment variables BINANCE_API_KEY and BINANCE_API_SECRET must be set.")
 
     client = Client(api_key, api_secret, testnet=testnet)
